@@ -4,7 +4,7 @@ use std::fs;
 use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, ExitStatus, Stdio};
-use std::sync::mpsc::{self, Receiver};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
 use std::time::Duration;
 
@@ -176,6 +176,15 @@ impl Daemon {
     /// Whether a tool of Antigravity's own ran.
     pub fn own_tool_ran(&self) -> bool {
         self.dir.join("agy.log.ran").exists()
+    }
+
+    /// Waits for the driver to exit by itself.
+    pub fn exited(mut self) -> ExitStatus {
+        let closed = self.lines.recv_timeout(READ_TIMEOUT);
+        assert_eq!(closed, Err(RecvTimeoutError::Disconnected));
+        let status = self.child.wait().unwrap();
+        let _ = fs::remove_dir_all(&self.dir);
+        status
     }
 
     /// Closes stdin and waits for the driver to exit.

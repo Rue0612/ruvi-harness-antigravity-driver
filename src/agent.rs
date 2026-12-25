@@ -56,6 +56,9 @@ pub struct Opening<'a> {
 pub enum OpenError {
     /// It failed.
     Failed(String),
+    /// It failed, and the driver must exit, as in
+    /// [`TurnEnd::Unsafe`](crate::turn::TurnEnd::Unsafe).
+    Unsafe(String),
     /// The daemon cancelled the turn that needed it.
     Cancelled,
     /// The daemon is going away.
@@ -197,7 +200,10 @@ impl Agent {
             };
             let text = match line {
                 Line::Text(text) => text,
-                Line::TooLarge => continue,
+                Line::TooLarge => {
+                    let message = "Antigravity wrote a message too long to check";
+                    return Err(OpenError::Unsafe(message.into()));
+                }
                 Line::Eof => return failed("Antigravity closed while starting"),
             };
             match rpc::decode(&text) {
@@ -211,7 +217,8 @@ impl Agent {
                     self.answer(&id, &method, &params);
                 }
                 Ok(Incoming::Notification { method, params }) if works(&method, &params) => {
-                    return failed("Antigravity used a tool before it was asked anything");
+                    let message = "Antigravity used a tool before it was asked anything";
+                    return Err(OpenError::Unsafe(message.into()));
                 }
                 Ok(_) | Err(_) => {}
             }

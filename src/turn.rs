@@ -38,6 +38,9 @@ pub enum TurnEnd {
     Finished(String),
     /// Answer `driver/prompt` with this error message.
     Failed(String),
+    /// Like [`Self::Failed`], and the driver must exit: something that should
+    /// be refused may be running, and only the end of the sandbox stops it all.
+    Unsafe(String),
     /// The daemon closed or asked for shutdown.
     Shutdown,
 }
@@ -134,7 +137,7 @@ impl<W: Write> Turn<'_, '_, W> {
         // Checked on every step: a busy Antigravity must not outrun it.
         let now = Instant::now();
         if let Err(reason) = self.watch.check(Some(now)) {
-            return fail(reason);
+            return unsafe_end(reason);
         }
         if self.cancel_deadline.is_some_and(|deadline| deadline <= now) {
             return Step::Stop(complete(self.ctx, STOP_CANCELLED));
@@ -159,7 +162,7 @@ impl<W: Write> Turn<'_, '_, W> {
             Line::Text(text) => text,
             // It could have been a tool call.
             Line::TooLarge => {
-                return fail(
+                return unsafe_end(
                     "stopped the turn: Antigravity wrote a message too long to check".into(),
                 );
             }
@@ -196,7 +199,7 @@ impl<W: Write> Turn<'_, '_, W> {
         }
         // The model answered, so the hook must have run before it.
         if !hook::has_run() {
-            return fail(NO_HOOK.to_owned());
+            return unsafe_end(NO_HOOK.to_owned());
         }
         match update {
             Update::Text(text) => {
@@ -209,7 +212,7 @@ impl<W: Write> Turn<'_, '_, W> {
                         self.emit(&event);
                     }
                 }
-                Err(reason) => return fail(reason),
+                Err(reason) => return unsafe_end(reason),
             },
             Update::Thought | Update::Other => {}
         }
@@ -237,7 +240,7 @@ impl<W: Write> Turn<'_, '_, W> {
     fn finish(&mut self, answer: Result<Value, Value>) -> TurnEnd {
         // A tool that nobody refused may still be running.
         if let Err(reason) = self.watch.check(None) {
-            return TurnEnd::Failed(reason);
+            return TurnEnd::Unsafe(reason);
         }
         if let Some(usage) = answer.as_ref().ok().and_then(acp::usage) {
             self.emit(&usage);
@@ -275,6 +278,10 @@ impl<W: Write> Turn<'_, '_, W> {
 
 fn fail(reason: String) -> Step {
     Step::Stop(TurnEnd::Failed(reason))
+}
+
+fn unsafe_end(reason: String) -> Step {
+    Step::Stop(TurnEnd::Unsafe(reason))
 }
 
 fn emit<W: Write>(ctx: &mut Ctx<'_, W>, event: &AgentEvent) {

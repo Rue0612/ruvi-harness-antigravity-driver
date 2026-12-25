@@ -6,7 +6,6 @@
 mod support;
 
 use std::fs;
-use std::time::Duration;
 
 use serde_json::{Value, json};
 use support::{Daemon, agent_dir};
@@ -102,23 +101,22 @@ fn its_own_tools_are_refused() {
     assert!(daemon.close().success());
 }
 
-/// If every other layer fails, the turn stops, and the driver goes on.
+/// If every other layer fails, the turn stops. The driver exits too, so that
+/// the sandbox ends with whatever the tool started.
 #[test]
-fn a_turn_stops_when_its_own_tools_are_not_refused() {
-    let mut daemon = Daemon::start("not-refused");
-    let session = daemon.open();
+fn everything_stops_when_its_own_tools_are_not_refused() {
     for (scenario, reason) in [
         ("nothing-asks", "invoke_subagent"),
         ("silent-tool", "run_command"),
         ("unnamed-tool", "unnamed tool"),
         ("no-hook", "didn't run the hook"),
     ] {
+        let mut daemon = Daemon::start(scenario);
+        let session = daemon.open();
         let (_, response) = daemon.play(&session, scenario);
         assert!(error(&response).contains(reason), "{scenario}: {response}");
+        assert!(daemon.exited().success());
     }
-    let (_, response) = daemon.play(&session, "text");
-    assert_eq!(response["result"]["stopReason"], "end_turn");
-    assert!(daemon.close().success());
 }
 
 /// Nothing starts unless the home holds exactly the driver's own files.
@@ -177,17 +175,13 @@ fn other_requests_are_refused() {
     assert!(daemon.close().success());
 }
 
-/// A process that works while nobody asked it anything is replaced.
+/// A process that uses a tool while nobody asked it anything ends the driver.
 #[test]
-fn an_agent_that_does_not_wait_is_stopped() {
+fn an_agent_that_does_not_wait_ends_the_driver() {
     let env = [("FAKE_AGY_RESTLESS", "1")];
     let mut daemon = Daemon::start_in(agent_dir("restless"), &env);
-    let session = daemon.open();
-    std::thread::sleep(Duration::from_millis(300));
-    let (_, response) = daemon.play(&session, "text");
-    assert_eq!(response["result"]["stopReason"], "end_turn");
-    assert_eq!(daemon.agy_log().matches("session/resume").count(), 1);
-    assert!(daemon.close().success());
+    daemon.open();
+    assert!(daemon.exited().success());
 }
 
 #[test]

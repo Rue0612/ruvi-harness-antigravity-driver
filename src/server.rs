@@ -107,7 +107,9 @@ impl<W: Write> Driver<W> {
         while let Ok(input) = self.inbox.recv() {
             let text = match input {
                 Input::Agent { process, line } => {
-                    self.on_idle_agent(process, &line);
+                    if matches!(self.on_idle_agent(process, &line), Flow::Exit) {
+                        break;
+                    }
                     continue;
                 }
                 Input::Daemon(Ok(Line::Text(text))) => text,
@@ -125,26 +127,36 @@ impl<W: Write> Driver<W> {
         }
     }
 
-    /// Stops a process that closed, asks for something or uses a tool while no
-    /// turn runs. The next turn starts another one.
-    fn on_idle_agent(&mut self, process: u64, line: &Line) {
-        let idle = match line {
-            Line::Text(text) => match rpc::decode(text) {
-                Ok(Incoming::Request { .. }) => false,
-                Ok(Incoming::Notification { method, params }) => !agent::works(&method, &params),
-                Ok(Incoming::Response { .. }) | Err(_) => true,
-            },
-            Line::TooLarge | Line::Eof => false,
+    /// Handles output of a process that waits for its first turn. One that
+    /// closed is replaced in that turn. One that works unasked ends the driver.
+    fn on_idle_agent(&mut self, process: u64, line: &Line) -> Flow {
+        let mut sessions = self.sessions.values_mut();
+        let Some(slot) = sessions.find_map(|session| {
+            let agent = &mut session.agent;
+            let found = agent.as_ref().is_some_and(|a| a.process == process);
+            found.then_some(agent)
+        }) else {
+            return Flow::Continue;
         };
-        if idle {
-            return;
-        }
-        for session in self.sessions.values_mut() {
-            if let Some(agent) = session.agent.take_if(|agent| agent.process == process) {
-                eprintln!("{NAME}: stopped an Antigravity that didn't wait for a prompt");
-                agent.kill();
+        let works = match line {
+            Line::Eof => {
+                if let Some(agent) = slot.take() {
+                    agent.kill();
+                }
+                false
             }
+            Line::TooLarge => true,
+            Line::Text(text) => match rpc::decode(text) {
+                Ok(Incoming::Request { .. }) => true,
+                Ok(Incoming::Notification { method, params }) => agent::works(&method, &params),
+                Ok(Incoming::Response { .. }) | Err(_) => false,
+            },
+        };
+        if works {
+            eprintln!("{NAME}: stopping, because Antigravity worked while nobody asked it to");
+            return Flow::Exit;
         }
+        Flow::Continue
     }
 
     fn on_line(&mut self, text: &str) -> Flow {
@@ -232,6 +244,10 @@ impl<W: Write> Driver<W> {
             Err(OpenError::Failed(message)) => {
                 return self.reply_error(id, codes::AGENT_ERROR, &message);
             }
+            Err(OpenError::Unsafe(message)) => {
+                self.reply_error(id, codes::AGENT_ERROR, &message);
+                return Flow::Exit;
+            }
         };
         let session_id = agent.session_id.clone();
         let session = Session {
@@ -261,6 +277,10 @@ impl<W: Write> Driver<W> {
                 Flow::Continue
             }
             TurnEnd::Failed(message) => self.reply_error(id, codes::AGENT_ERROR, &message),
+            TurnEnd::Unsafe(message) => {
+                self.reply_error(id, codes::AGENT_ERROR, &message);
+                Flow::Exit
+            }
             TurnEnd::Shutdown => Flow::Exit,
         }
     }
@@ -281,6 +301,7 @@ impl<W: Write> Driver<W> {
             Err(OpenError::Shutdown) => return TurnEnd::Shutdown,
             Err(OpenError::Cancelled) => return turn::cancelled(&mut ctx),
             Err(OpenError::Failed(message)) => return TurnEnd::Failed(message),
+            Err(OpenError::Unsafe(message)) => return TurnEnd::Unsafe(message),
         };
         let mut prompt = String::new();
         if params.mode == PromptMode::Plan {

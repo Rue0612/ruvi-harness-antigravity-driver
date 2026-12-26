@@ -20,9 +20,8 @@ aarch64-linux = "ruvi-harness-antigravity-driver-aarch64-linux"
 # Defaults ruvi-harness uses for this agent (harness decision 0006). A key the
 # user writes in the agent's table replaces the default whole.
 #
-# Not complete yet: the harness can't put the two files of `--print-settings`
-# and `--print-hooks` in the home, and the driver starts nothing without them.
-# The login file and the writable directories come with that.
+# Not complete yet: `home_files` with the login comes after the first test with
+# the real Antigravity.
 [driver]
 # The model and the login's refresh. Telemetry, updates and storage stay out.
 egress_hosts = [
@@ -34,3 +33,61 @@ egress_hosts = [
 ]
 # Where Antigravity's own installer puts it.
 tool_paths = ["~/.local/bin/agy"]
+# The agent's home is read-only except here: Antigravity keeps its
+# conversations and what goes with them in these directories, apart from its
+# settings and hooks. `.gemini/config` must never be here, because rules and
+# servers in it would add to the settings.
+home_writable = [
+  ".gemini/antigravity-cli/brain",
+  ".gemini/antigravity-cli/cache",
+  ".gemini/antigravity-cli/conversations",
+  ".gemini/antigravity-cli/implicit",
+  ".gemini/antigravity-cli/log",
+  ".gemini/antigravity-cli/presence",
+]
+
+# The two files that turn Antigravity's own tools off (harness decision 0028).
+# The harness writes them in every agent's read-only home, with this driver's
+# path for `{driver}`. They must say what `src/home.rs` expects: a test
+# compares them, and the driver starts nothing if they differ.
+[[driver.home_fixed]]
+target = ".gemini/antigravity-cli/settings.json"
+text = '''
+{
+  "agentMode": "default",
+  "toolPermission": "request-review",
+  "allowNonWorkspaceAccess": false,
+  "enableTerminalSandbox": false,
+  "useG1Credits": false,
+  "sharedServer": "off",
+  "trustedWorkspaces": [],
+  "permissions": {
+    "allow": ["mcp(ruvi-harness/*)"],
+    "ask": [],
+    "deny": [
+      "command(*)",
+      "read_file(*)",
+      "write_file(*)",
+      "read_url(*)",
+      "execute_url(*)",
+      "download_url(*)"
+    ]
+  }
+}
+'''
+
+[[driver.home_fixed]]
+target = ".gemini/config/hooks.json"
+text = '''
+{
+  "ruvi-harness": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [{ "type": "command", "command": "'{driver}' hook", "timeout": 10 }]
+      }
+    ],
+    "PreInvocation": [{ "type": "command", "command": "'{driver}' hook", "timeout": 10 }]
+  }
+}
+'''

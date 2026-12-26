@@ -8,13 +8,14 @@ Runs **Google Antigravity** as an agent in [ruvi-harness](https://github.com/Rue
 
 > **Not affiliated with Google.** This is an independent project, not made, endorsed or supported by Google. It only starts the `agy` you installed yourself.
 
-> **Not usable yet:** it needs changes in ruvi-harness that don't exist yet, and it has only been tested with a fake `agy`.
+> **Not usable yet:** it has only been tested with a fake `agy`, and its login isn't set up in the agent's home yet.
 
 ## Why this driver?
 
 - **The real Antigravity CLI.** It runs your own `agy`, unmodified, through the protocol it offers to editors (`agy acp`). No npm, no Node.
 - **Your login stays Antigravity's.** The driver never reads, stores or passes on your login.
 - **Only the harness's tools.** Antigravity's own commands, file tools, browser and subagents are refused. It reads, edits and runs through the harness, which asks you and runs commands with no network.
+- **Locked settings.** ruvi-harness writes the settings in each agent's own home, always the same and read-only. Your own Antigravity settings aren't read or changed.
 - **No single lock.** Its tools are refused by its settings, by a hook and by the driver. If one runs anyway, the driver ends the agent and its whole sandbox.
 - **It fails closed.** The driver starts nothing if the settings or the hook are missing or changed. It stops the turn if the hook doesn't run.
 - **A repository can't run code through it.** Antigravity runs the hooks in a project's `.agents/`, so it's never told where your project is.
@@ -34,8 +35,8 @@ They go in the agent's `args`.
 |---|---|---|
 | `--agy <path>` | `agy` | The Antigravity CLI to run, 1.6.4 or later |
 | `--provider-id <id>` | `antigravity` | The provider's name when its limit runs out |
-| `--print-settings` | | Prints the `.gemini/antigravity-cli/settings.json` the agent's home needs |
-| `--print-hooks` | | Prints the `.gemini/config/hooks.json` the agent's home needs |
+| `--print-settings` | | Prints the `.gemini/antigravity-cli/settings.json` the agent's home needs. Only for a driver you build yourself: ruvi-harness writes it for a release |
+| `--print-hooks` | | The same, for `.gemini/config/hooks.json` |
 
 ## Development
 

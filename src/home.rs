@@ -161,6 +161,35 @@ mod tests {
         fs::remove_dir_all(home).unwrap();
     }
 
+    /// The harness writes the files from the text in `ruvi-sidecar.toml`, with
+    /// the driver's path for `{driver}` (harness decision 0028).
+    #[test]
+    fn the_harness_writes_exactly_these_files() {
+        let manifest = include_str!("../ruvi-sidecar.toml");
+        let between = |text: &'static str, start: &str, end: &str| {
+            let (_, rest) = text.split_once(start).unwrap();
+            rest.split_once(end).unwrap().0
+        };
+        let files: Vec<(&str, Value)> = manifest
+            .split("[[driver.home_fixed]]")
+            .skip(1)
+            .map(|table| {
+                let text = between(table, "text = '''", "'''");
+                (
+                    between(table, "target = \"", "\""),
+                    serde_json::from_str(text).unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            files,
+            [
+                (SETTINGS_PATH, settings()),
+                (".gemini/config/hooks.json", hooks(Path::new("{driver}"))),
+            ]
+        );
+    }
+
     #[test]
     fn the_hook_command_is_one_quoted_path() {
         let hooks = hooks(Path::new(DRIVER));

@@ -1,0 +1,36 @@
+# Read by Ruvi and ruvi-harness, so a user only lists the agent:
+#
+#   [plugin.ruvi-harness.config.agents.antigravity]
+#   kind    = "driver"
+#   url     = "https://github.com/Rue0612/ruvi-harness-antigravity-driver"
+#   version = "0.1"
+#
+# `ruvi --sync` downloads this release's executable for the user's platform,
+# checks it against SHA256SUMS and pins it in packages.lock (ruvi decision
+# 0025). The release workflow fails if it builds anything not listed in
+# `[release] assets`, or misses anything that is.
+
+[sidecar]
+executable = "ruvi-harness-antigravity-driver"
+
+[release.assets]
+x86_64-linux = "ruvi-harness-antigravity-driver-x86_64-linux"
+aarch64-linux = "ruvi-harness-antigravity-driver-aarch64-linux"
+
+# Defaults ruvi-harness uses for this agent (harness decision 0006). A key the
+# user writes in the agent's table replaces the default whole.
+#
+# Not complete yet: the harness can't put the two files of `--print-settings`
+# and `--print-hooks` in the home, and the driver starts nothing without them.
+# The login file and the writable directories come with that.
+[driver]
+# The model and the login's refresh. Telemetry, updates and storage stay out.
+egress_hosts = [
+  "cloudcode-pa.googleapis.com",
+  "daily-cloudcode-pa.googleapis.com",
+  "aicode.googleapis.com",
+  "oauth2.googleapis.com",
+  "www.googleapis.com",
+]
+# Where Antigravity's own installer puts it.
+tool_paths = ["~/.local/bin/agy"]

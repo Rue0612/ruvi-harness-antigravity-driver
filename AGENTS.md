@@ -28,8 +28,4 @@ Read `README.md` and `ruvi-sidecar.toml` before changing an area. Code cites the
 
 ## Checks
 
-`./scripts/check.sh --fast` runs formatting, the file-size limit and Clippy. `./scripts/check.sh` runs what CI runs (`--allow-missing-tools` if Rust 1.89 or `cargo-deny` isn't installed). To run the fast checks before each commit:
-
-```sh
-git config core.hooksPath .githooks
-```
+`./scripts/check.sh --fast` runs formatting, the file-size limit and Clippy. `./scripts/check.sh` runs what CI runs (`--allow-missing-tools` if Rust 1.89 or `cargo-deny` isn't installed). `.githooks/pre-commit` runs the fast checks; its header says how to install a copy. If you previously enabled `core.hooksPath`, clear it first with `git config --unset core.hooksPath`.

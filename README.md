@@ -8,7 +8,11 @@ Runs **Google Antigravity** as an agent in [ruvi-harness](https://github.com/Rue
 
 > **Not affiliated with Google.** This is an independent project, not made, endorsed or supported by Google. It runs Google's own `agy`, downloaded from Google.
 
-> **Not usable yet:** it has only been tested with a fake `agy`, and its login isn't set up in the agent's home yet.
+> **Not usable yet:** it has only been tested with a fake `agy`, and nobody has signed in with a real account through it yet.
+
+## Signing in
+
+The agents have a login of their own, apart from yours. The harness runs `sign-in start`, which runs `agy login`: you sign in on Google's page in your browser, and `agy` gets the answer by itself. Agents see that login read-only. If your account offers more than one plan, the sign-in fails instead of picking one for you.
 
 ## Why this driver?
 

@@ -39,9 +39,6 @@ member = "antigravity"
 
 # Defaults ruvi-harness uses for this agent (harness decision 0006). A key the
 # user writes in the agent's table replaces the default whole.
-#
-# Not complete yet: `home_files` with the login comes after the first test with
-# the real Antigravity.
 [driver]
 # The model and the login's refresh. Telemetry, updates and storage stay out.
 egress_hosts = [
@@ -105,3 +102,16 @@ text = '''
   }
 }
 '''
+
+# The agents' own login (harness decision 0058). Antigravity makes and keeps it
+# in a directory apart from the user's; agents read it, and the driver links it
+# to where `agy` looks (`src/sign_in.rs`). It is not renewed there: each agent
+# gets its own short-lived access from it.
+[driver.sign_in]
+name = "Antigravity"
+program = "Antigravity CLI"
+dir_env = "AGY_LOGIN_DIR"
+file = "antigravity-oauth-token-unified"
+target = ".gemini/agy-login/antigravity-oauth-token-unified"
+# Signing in uses the same sites as the agents.
+hosts = []

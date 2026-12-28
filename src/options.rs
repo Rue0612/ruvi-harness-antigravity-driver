@@ -8,6 +8,7 @@ use std::ffi::OsString;
 use std::fmt;
 
 use crate::hook;
+use crate::sign_in::Step;
 
 /// Default Antigravity CLI executable, looked up on `PATH`.
 pub const DEFAULT_AGY: &str = "agy";
@@ -29,6 +30,9 @@ Options:
   --print-hooks        Print the hooks.json the agent's home needs
   -h, --help           Print this help
   -V, --version        Print the version
+
+`sign-in status`, `sign-in start` and `sign-in end`, after the options, check, start and
+end the login of the agents. The harness runs them.
 
 `hook` as the only argument is how Antigravity calls the driver before each tool.
 ";
@@ -56,6 +60,8 @@ impl Default for Options {
 pub enum Command {
     /// Serve the driver protocol.
     Run(Options),
+    /// Check, start or end the agents' own login.
+    SignIn(Options, Step),
     /// Answer one hook event.
     Hook,
     /// Print the settings file.
@@ -90,6 +96,13 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, UsageE
             "--print-hooks" => return Ok(Command::PrintHooks),
             "-h" | "--help" => return Ok(Command::Help),
             "-V" | "--version" => return Ok(Command::Version),
+            "sign-in" => {
+                let step = step(&value(&name, args.next())?.to_string_lossy())?;
+                return match args.next() {
+                    None => Ok(Command::SignIn(options, step)),
+                    Some(_) => Err(UsageError("`sign-in` goes last".into())),
+                };
+            }
             "--agy" => options.agy = value(&name, args.next())?,
             "--provider-id" => {
                 options.provider_id = value(&name, args.next())?
@@ -100,6 +113,15 @@ pub fn parse(args: impl IntoIterator<Item = OsString>) -> Result<Command, UsageE
         }
     }
     Ok(Command::Run(options))
+}
+
+fn step(name: &str) -> Result<Step, UsageError> {
+    match name {
+        "status" => Ok(Step::Status),
+        "start" => Ok(Step::Start),
+        "end" => Ok(Step::End),
+        other => Err(UsageError(format!("unknown sign-in step `{other}`"))),
+    }
 }
 
 fn value(flag: &str, next: Option<OsString>) -> Result<OsString, UsageError> {

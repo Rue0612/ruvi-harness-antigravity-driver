@@ -4,7 +4,7 @@
 //! nothing until it has read them there and found exactly what it expects.
 
 use std::fs::{self, File};
-use std::io::Read;
+use std::io::{self, Read};
 use std::path::Path;
 
 use serde_json::{Value, json};
@@ -12,6 +12,27 @@ use serde_json::{Value, json};
 use crate::hook;
 use crate::tools::HARNESS_SERVER;
 
+/// Antigravity's own folder, from the home. The agent may write it.
+const DATA_DIR: &str = ".gemini/antigravity-cli";
+/// What stays in [`DATA_DIR`] from one run to the next: the conversations,
+/// what goes with them, and the locked settings. Antigravity also reads skills
+/// and the like from there, so anything else goes.
+const KEPT: &[&str] = &[
+    "brain",
+    "cache",
+    "conversation_summaries.db",
+    "conversation_summaries.db-journal",
+    "conversation_summaries.db-shm",
+    "conversation_summaries.db-wal",
+    "conversations",
+    "implicit",
+    "installation_id",
+    "jetski_state.pbtxt",
+    "log",
+    "media_cas",
+    "presence",
+    "settings.json",
+];
 /// Antigravity's settings, from the home.
 pub const SETTINGS_PATH: &str = ".gemini/antigravity-cli/settings.json";
 /// Directory with hooks, plugins, agents and MCP servers, from the home.
@@ -67,6 +88,29 @@ pub fn hooks(driver: &Path) -> Value {
             hook::BEFORE_MODEL: [handler],
         }
     })
+}
+
+/// Removes from Antigravity's own folder in `home` all but what [`KEPT`]
+/// lists. Links are removed, never followed.
+///
+/// # Errors
+/// Something can't be removed. The agent must not start.
+pub fn clear(home: &Path) -> Result<(), String> {
+    let data = home.join(DATA_DIR);
+    let failed = |err: io::Error| format!("{}: {err}", data.display());
+    for entry in fs::read_dir(&data).map_err(failed)? {
+        let entry = entry.map_err(failed)?;
+        if KEPT.iter().any(|kept| entry.file_name() == *kept) {
+            continue;
+        }
+        if entry.file_type().map_err(failed)?.is_dir() {
+            fs::remove_dir_all(entry.path())
+        } else {
+            fs::remove_file(entry.path())
+        }
+        .map_err(failed)?;
+    }
+    Ok(())
 }
 
 /// `text` as one word of a POSIX shell.
@@ -188,6 +232,47 @@ mod tests {
                 (".gemini/config/hooks.json", hooks(Path::new("{driver}"))),
             ]
         );
+    }
+
+    /// Antigravity reads skills and the like from its own folder, which the
+    /// agent may write: what an earlier run left there goes away.
+    #[test]
+    fn only_conversations_stay_between_runs() {
+        let home = home("left");
+        let data = home.join(DATA_DIR);
+        let outside = home.join("outside");
+        for dir in [
+            &outside,
+            &data.join("skills/own"),
+            &data.join("conversations"),
+        ] {
+            fs::create_dir_all(dir).unwrap();
+        }
+        for file in ["hooks.json", "installation_id", "conversations/one.db"] {
+            fs::write(data.join(file), "{}").unwrap();
+        }
+        fs::write(outside.join("file"), "").unwrap();
+        std::os::unix::fs::symlink(&outside, data.join("plugins")).unwrap();
+        assert_eq!(clear(&home), Ok(()));
+        let mut left: Vec<_> = fs::read_dir(&data)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        left.sort();
+        assert_eq!(left, ["conversations", "installation_id", "settings.json"]);
+        assert!(data.join("conversations/one.db").exists());
+        assert!(outside.join("file").exists());
+        fs::remove_dir_all(home).unwrap();
+    }
+
+    /// The harness mounts the locked settings over the one directory it
+    /// leaves writable, and only when they are right inside it.
+    #[test]
+    fn the_only_writable_directory_is_the_one_with_the_settings() {
+        let manifest = include_str!("../ruvi-sidecar.toml");
+        let line = format!("\nhome_writable = [\"{DATA_DIR}\"]\n");
+        assert!(manifest.contains(&line), "{line}");
+        assert_eq!(Path::new(SETTINGS_PATH).parent(), Some(Path::new(DATA_DIR)));
     }
 
     #[test]

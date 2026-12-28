@@ -300,6 +300,7 @@ fn prepare() -> Result<std::path::PathBuf, String> {
     let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
     let driver = std::env::current_exe().map_err(|err| format!("own path: {err}"))?;
     home::check(Path::new(&home), &driver)?;
+    home::clear(Path::new(&home))?;
     hook::clear_mark().map_err(|err| format!("hook mark: {err}"))?;
     agy_cmd::empty_dir(&std::env::temp_dir())
 }

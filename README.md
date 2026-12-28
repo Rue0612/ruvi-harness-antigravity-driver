@@ -15,7 +15,7 @@ Runs **Google Antigravity** as an agent in [ruvi-harness](https://github.com/Rue
 - **The real Antigravity CLI.** It runs your own `agy`, unmodified, through the protocol it offers to editors (`agy acp`). No npm, no Node.
 - **Your login stays Antigravity's.** The driver never reads, stores or passes on your login.
 - **Only the harness's tools.** Antigravity's own commands, file tools, browser and subagents are refused. It reads, edits and runs through the harness, which asks you and runs commands with no network.
-- **Locked settings.** ruvi-harness writes the settings in each agent's own home, always the same and read-only. Your own Antigravity settings aren't read or changed.
+- **Locked settings.** ruvi-harness writes the settings in each agent's own home, always the same and read-only. Your own Antigravity settings aren't read or changed. Antigravity writes beside them, so before each run the driver removes all but the conversations. This needs a ruvi-harness with its decision 0093.
 - **No single lock.** Its tools are refused by its settings, by a hook and by the driver. If one runs anyway, the driver ends the agent and its whole sandbox.
 - **It fails closed.** The driver starts nothing if the settings or the hook are missing or changed. It stops the turn if the hook doesn't run.
 - **A repository can't run code through it.** Antigravity runs the hooks in a project's `.agents/`, so it's never told where your project is.

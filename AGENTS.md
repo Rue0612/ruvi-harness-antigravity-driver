@@ -4,7 +4,7 @@ Read `README.md` and `ruvi-sidecar.toml` before changing an area. Code cites the
 
 ## Rules
 
-1. **Permission first.** Explain and wait for approval before leaving the sandbox, or before installing or sending anything on the user's machine. Fetching locked dependencies and pushing your own branch need no approval.
+1. **Permission first.** Explain and wait for approval before leaving the sandbox, using the network or installing anything. The only exceptions are fetching locked dependencies and pushing your own branch.
 2. **No known CVEs.** Run `cargo deny check` after every dependency change.
 3. **Dependencies are a last resort.** Get approval first. Only well-known, maintained crates, never from git.
 4. **Closed tool surface.** Antigravity uses the harness's MCP tools and nothing else. Every tool of its own is refused in each layer, new ones included, because each layer has a known hole. No option loosens this.

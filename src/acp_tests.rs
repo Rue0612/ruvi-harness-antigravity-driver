@@ -119,6 +119,7 @@ fn usage_is_unknown_when_missing() {
     } });
     let expected = AgentEvent::Usage {
         input_tokens: 15,
+        cached_input_tokens: Some(5),
         output_tokens: 5,
     };
     assert_eq!(usage(&answer), Some(expected));

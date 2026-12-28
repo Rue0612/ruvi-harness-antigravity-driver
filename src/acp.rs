@@ -208,10 +208,12 @@ pub fn read_call(call: &Value) -> CallUpdate {
 pub fn usage(answer: &Value) -> Option<AgentEvent> {
     let usage = &answer["usage"];
     let tokens = |key: &str| usage[key].as_u64();
+    let cached_input_tokens = tokens("cachedReadTokens");
     Some(AgentEvent::Usage {
         input_tokens: tokens("inputTokens")?
-            + tokens("cachedReadTokens").unwrap_or(0)
+            + cached_input_tokens.unwrap_or(0)
             + tokens("cachedWriteTokens").unwrap_or(0),
+        cached_input_tokens,
         output_tokens: tokens("outputTokens")? + tokens("thoughtTokens").unwrap_or(0),
     })
 }

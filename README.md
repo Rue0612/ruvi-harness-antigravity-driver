@@ -24,7 +24,7 @@ Runs **Google Antigravity** as an agent in [ruvi-harness](https://github.com/Rue
 ## What it can't do
 
 - `agy` is closed source, so nobody can check what it does inside the sandbox. It can reach only the hosts in [`ruvi-sidecar.toml`](./ruvi-sidecar.toml).
-- Antigravity reports tokens, but not cost.
+- Antigravity reports tokens, but not cost. The harness counts tokens read again from the cache only in the cost, so here no limit counts them.
 - Google keeps your conversations as its terms say.
 
 ## Options

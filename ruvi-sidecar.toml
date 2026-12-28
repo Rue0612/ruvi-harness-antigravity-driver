@@ -17,6 +17,26 @@ executable = "ruvi-harness-antigravity-driver"
 x86_64-linux = "ruvi-harness-antigravity-driver-x86_64-linux"
 aarch64-linux = "ruvi-harness-antigravity-driver-aarch64-linux"
 
+# The Antigravity CLI that `ruvi --sync` installs (ruvi decision 0084). Google
+# signs nothing, so one version is pinned with the SHA-256 of each archive,
+# checked against the SHA-512 that Google publishes in
+# https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/
+# (`linux_amd64.json`, `linux_arm64.json`). A new version is a new release of
+# this driver. `download = false` in the agent's table leaves `agy` to you.
+[program]
+executable = "agy"
+version = "1.6.4"
+
+[program.downloads.x86_64-linux]
+url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/linux-x64/cli_linux_x64.tar.gz"
+sha256 = "67034c90fbd89a50bf474a1031c2aef8a4af9233ee9bab085a103636cd417ff0"
+member = "antigravity"
+
+[program.downloads.aarch64-linux]
+url = "https://storage.googleapis.com/antigravity-public/antigravity-cli/1.6.4-4620199824064512/linux-arm/cli_linux_arm64.tar.gz"
+sha256 = "eeade1b2b4f13bb950c1eceea202ba3ed3476ddc09a356ee442c711293361564"
+member = "antigravity"
+
 # Defaults ruvi-harness uses for this agent (harness decision 0006). A key the
 # user writes in the agent's table replaces the default whole.
 #

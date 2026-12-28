@@ -33,18 +33,12 @@ egress_hosts = [
 ]
 # Where Antigravity's own installer puts it.
 tool_paths = ["~/.local/bin/agy"]
-# The agent's home is read-only except here: Antigravity keeps its
-# conversations and what goes with them in these directories, apart from its
-# settings and hooks. `.gemini/config` must never be here, because rules and
-# servers in it would add to the settings.
-home_writable = [
-  ".gemini/antigravity-cli/brain",
-  ".gemini/antigravity-cli/cache",
-  ".gemini/antigravity-cli/conversations",
-  ".gemini/antigravity-cli/implicit",
-  ".gemini/antigravity-cli/log",
-  ".gemini/antigravity-cli/presence",
-]
+# The agent's home is read-only except here: Antigravity doesn't start unless
+# it can write in its own folder. The settings in it stay locked (harness
+# decision 0093), and the driver removes what isn't a conversation before each
+# run. `.gemini/config` must never be here, because rules and servers in it
+# would add to the settings.
+home_writable = [".gemini/antigravity-cli"]
 
 # The two files that turn Antigravity's own tools off (harness decision 0028).
 # The harness writes them in every agent's read-only home, with this driver's

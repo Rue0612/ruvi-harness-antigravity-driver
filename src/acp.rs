@@ -32,7 +32,7 @@ pub const MODEL_OPTION: &str = "model";
 const GUIDANCE: &str = "You work through ruvi-harness. Your built-in tools are blocked, \
 and so are subagents and workflows. Read, search, edit and run commands only with the tools \
 of the ruvi-harness MCP server. Paths are relative to the root of the project, which is not \
-your current directory. Start with the project's AGENTS.md, if it has one.";
+your current directory.";
 
 /// Longest tool-call summary sent to the daemon, in characters.
 const MAX_SUMMARY_CHARS: usize = 120;

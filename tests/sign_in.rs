@@ -141,6 +141,17 @@ fn a_code_that_is_missing_or_wrong_signs_nobody_in() {
     }
 }
 
+/// It goes to the harness's log, and `agy` may repeat the code.
+#[test]
+fn a_pasted_code_is_never_printed() {
+    let place = Place::new("hidden");
+    let out = place.typed("start-code", "SECRET-code\n");
+    assert!(!out.status.success(), "{out:?}");
+    let printed = format!("{out:?}");
+    assert!(printed.contains("with the pasted code"), "{printed}");
+    assert!(!printed.contains("SECRET"), "{printed}");
+}
+
 #[test]
 fn a_step_needs_the_directory_of_the_login() {
     let out = Command::new(env!("CARGO_BIN_EXE_ruvi-harness-antigravity-driver"))

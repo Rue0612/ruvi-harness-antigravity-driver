@@ -51,6 +51,8 @@ pub struct Run {
     stdin: ChildStdin,
     pipes: Receiver<Vec<u8>>,
     pub said: String,
+    /// The user's code was given to it, so what it says may hold it.
+    pasted: bool,
 }
 
 impl Run {
@@ -77,6 +79,7 @@ impl Run {
             stdin,
             pipes,
             said: String::new(),
+            pasted: false,
         })
     }
 
@@ -98,11 +101,21 @@ impl Run {
             .map_err(|err| format!("could not answer Antigravity: {err}"))
     }
 
+    /// Answers with the code the user pasted. Nothing it says is quoted
+    /// after this: the errors go to the harness's log.
+    pub fn paste(&mut self, code: &str) -> Result<(), String> {
+        self.pasted = true;
+        self.answer(code)
+    }
+
     pub fn wait(&mut self) -> Result<ExitStatus, String> {
         self.child.wait().map_err(|err| err.to_string())
     }
 
     pub fn failure(&self, what: &str) -> String {
+        if self.pasted {
+            return format!("Antigravity {what} with the pasted code");
+        }
         let last = self.said.trim().lines().next_back().unwrap_or_default();
         let last: String = last.chars().take(MAX_SHOWN).collect();
         format!("Antigravity {what}: {last}")

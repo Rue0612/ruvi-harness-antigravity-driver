@@ -185,7 +185,7 @@ fn sign_in(
             say(out, &Report::Open(page))?;
             told = true;
             if let Some(typed) = typed.take() {
-                run.answer(&code(typed)?)?;
+                run.paste(&code(typed)?)?;
             }
         }
         if !answered && let Some(plans) = plans(&run.said) {

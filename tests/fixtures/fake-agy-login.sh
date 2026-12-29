@@ -20,7 +20,7 @@ if [ "$2" = "--no-browser" ]; then
   echo
   echo 'Paste the authorization code (or full callback URL) and press Enter:'
   read -r code
-  [ "$code" = 'good-code' ] || { echo 'Error: invalid authorization code' >&2; exit 1; }
+  [ "$code" = 'good-code' ] || { echo "Error: invalid authorization code $code" >&2; exit 1; }
 else
 [ -n "$DISPLAY" ] || exit 9
 echo 'Opening your browser to sign in with Google...'

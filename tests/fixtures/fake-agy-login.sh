@@ -13,6 +13,15 @@ if [ "$2" = "--status" ]; then
   echo "Error: not signed in; run 'antigravity login' to sign in" >&2
   exit 1
 fi
+if [ "$2" = "--no-browser" ]; then
+  echo 'Open this URL in a browser to sign in with Google:'
+  echo
+  echo '  https://accounts.google.com/o/oauth2/auth?redirect_uri=https%3A%2F%2Fantigravity.google%2Foauth-callback&state=s'
+  echo
+  echo 'Paste the authorization code (or full callback URL) and press Enter:'
+  read -r code
+  [ "$code" = 'good-code' ] || { echo 'Error: invalid authorization code' >&2; exit 1; }
+else
 [ -n "$DISPLAY" ] || exit 9
 echo 'Opening your browser to sign in with Google...'
 echo "If the browser doesn't open automatically, visit:"
@@ -20,6 +29,7 @@ echo
 echo '  https://accounts.google.com/o/oauth2/auth?redirect_uri=http%3A%2F%2Flocalhost%3A1%2Fauth%2Fcallback&state=s'
 echo
 echo 'Waiting for sign-in to complete...'
+fi
 plans=1
 [ -f "$AGY_LOGIN_DIR/../plans" ] && plans=$(cat "$AGY_LOGIN_DIR/../plans")
 printf 'Select a plan for fake@example.com:\n  1. g1-pro-tier\n'

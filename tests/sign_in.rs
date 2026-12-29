@@ -1,8 +1,9 @@
 //! `sign-in`: the agents' own login, made and checked by the Antigravity CLI.
 
 use std::fs;
+use std::io::Write;
 use std::path::PathBuf;
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 
 use serde_json::{Value, json};
 
@@ -24,18 +25,29 @@ impl Place {
     }
 
     fn step(&self, step: &str) -> Output {
+        self.typed(step, "")
+    }
+
+    /// `step`, with `typed` on the driver's input.
+    fn typed(&self, step: &str, typed: &str) -> Output {
         let fake = concat!(
             env!("CARGO_MANIFEST_DIR"),
             "/tests/fixtures/fake-agy-login.sh"
         );
-        Command::new(env!("CARGO_BIN_EXE_ruvi-harness-antigravity-driver"))
+        let mut child = Command::new(env!("CARGO_BIN_EXE_ruvi-harness-antigravity-driver"))
             .args(["--agy", fake, "sign-in", step])
             .env("AGY_LOGIN_DIR", self.0.join("login"))
             .env("TMPDIR", self.0.join("tmp"))
             .env("HOME", self.0.join("home"))
             .env_remove("DISPLAY")
-            .output()
-            .unwrap()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        // A step that reads nothing may be gone by now.
+        let _ = child.stdin.take().unwrap().write_all(typed.as_bytes());
+        child.wait_with_output().unwrap()
     }
 
     fn kept(&self) -> Vec<String> {
@@ -104,6 +116,29 @@ fn status_and_end_follow_the_login() {
 
     assert_eq!(lines(&place.step("end")), nobody);
     assert_eq!(place.kept(), Vec::<String>::new());
+}
+
+#[test]
+fn a_pasted_code_signs_in_without_the_browser_answering() {
+    let place = Place::new("code");
+    let out = place.typed("start-code", "good-code\n");
+    assert!(out.status.success(), "{out:?}");
+    let lines = lines(&out);
+    let page = lines[0]["open"].as_str().unwrap();
+    assert!(page.contains("antigravity.google"), "{page}");
+    assert_eq!(lines[1], account(Some("g1-pro-tier")));
+    assert_eq!(place.kept(), [FILE.to_owned(), format!("{FILE}-session")]);
+}
+
+#[test]
+fn a_code_that_is_missing_or_wrong_signs_nobody_in() {
+    for typed in ["", "\n", "bad-code\n", "two words\n"] {
+        let place = Place::new("bad-code");
+        let out = place.typed("start-code", typed);
+        assert!(!out.status.success(), "{typed:?}: {out:?}");
+        assert!(lines(&out).iter().all(|line| line.get("account").is_none()));
+        assert_eq!(place.kept(), Vec::<String>::new());
+    }
 }
 
 #[test]

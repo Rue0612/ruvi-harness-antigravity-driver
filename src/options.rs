@@ -32,7 +32,8 @@ Options:
   -V, --version        Print the version
 
 `sign-in status`, `sign-in start` and `sign-in end`, after the options, check, start and
-end the login of the agents. The harness runs them.
+end the login of the agents. `sign-in start-code` starts it with a code that the user
+pastes, one line on its input. The harness runs them.
 
 `hook` as the only argument is how Antigravity calls the driver before each tool.
 ";
@@ -119,6 +120,7 @@ fn step(name: &str) -> Result<Step, UsageError> {
     match name {
         "status" => Ok(Step::Status),
         "start" => Ok(Step::Start),
+        "start-code" => Ok(Step::StartCode),
         "end" => Ok(Step::End),
         other => Err(UsageError(format!("unknown sign-in step `{other}`"))),
     }

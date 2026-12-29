@@ -18,6 +18,7 @@ mod protocol;
 mod rpc;
 mod server;
 mod sign_in;
+mod sign_in_run;
 mod tools;
 mod turn;
 mod watch;
@@ -37,7 +38,7 @@ fn main() -> ExitCode {
     match options::parse(std::env::args_os().skip(1)) {
         Ok(Command::Run(options)) => serve(options),
         Ok(Command::SignIn(options, step)) => {
-            if let Err(err) = sign_in::run(&options, step, &mut io::stdout()) {
+            if let Err(err) = sign_in::run(&options, step, io::stdin().lock(), &mut io::stdout()) {
                 eprintln!("{NAME}: {err}");
                 return ExitCode::FAILURE;
             }

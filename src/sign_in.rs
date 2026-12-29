@@ -96,10 +96,16 @@ pub fn run(
     say(out, &Report::Account(account))
 }
 
+/// Whether the harness lent this agent a login.
+#[must_use]
+pub fn is_lent(home: &Path) -> bool {
+    fs::symlink_metadata(home.join(LENT_DIR).join(FILE)).is_ok()
+}
+
 /// Links the lent login, if the harness made one in `home`, to where `agy`
 /// looks for it. [`crate::home::clear`] removed what an earlier run left.
 pub fn lend(home: &Path) -> Result<(), String> {
-    if fs::symlink_metadata(home.join(LENT_DIR).join(FILE)).is_err() {
+    if !is_lent(home) {
         return Ok(());
     }
     // From inside the data directory.

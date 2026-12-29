@@ -290,13 +290,17 @@ fn failed<T>(message: &str) -> Result<T, OpenError> {
     Err(OpenError::Failed(message.to_owned()))
 }
 
-fn could_not_start(options: &Options, err: &std::io::Error) -> String {
+/// Why `agy` didn't start.
+pub fn could_not_start(options: &Options, err: &std::io::Error) -> String {
     let agy = options.agy.to_string_lossy();
     format!("could not start Antigravity `{agy}`: {err}")
 }
 
 /// Checks the home and gives the empty directory to work in.
-fn prepare() -> Result<std::path::PathBuf, String> {
+///
+/// # Errors
+/// The home isn't the one the harness made, or can't be prepared.
+pub fn prepare() -> Result<std::path::PathBuf, String> {
     let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
     let driver = std::env::current_exe().map_err(|err| format!("own path: {err}"))?;
     home::check(Path::new(&home), &driver)?;

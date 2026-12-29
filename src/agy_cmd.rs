@@ -41,6 +41,14 @@ pub fn version(options: &Options, cwd: &Path) -> Command {
     cmd
 }
 
+/// Builds the `agy models` command.
+#[must_use]
+pub fn models(options: &Options, cwd: &Path) -> Command {
+    let mut cmd = base(options, cwd);
+    cmd.arg("models").stdin(Stdio::null());
+    cmd
+}
+
 /// Builds the command `agy login` and its flags go on, run in `cwd`.
 #[must_use]
 pub fn login(options: &Options, cwd: &Path) -> Command {

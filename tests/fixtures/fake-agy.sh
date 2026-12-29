@@ -11,6 +11,14 @@ if [ "$1" = "--version" ]; then
   exit 0
 fi
 printf 'start %s in %s\n' "$*" "$(pwd)" >> "$log"
+if [ "$1" = "models" ]; then
+  [ -e "$HOME/.gemini/antigravity-cli/antigravity-oauth-token-unified" ] || exit 1
+  echo 'Fetching available models...' >&2
+  printf 'flash-3.8-high\tFlash 3.8 (High)\n'
+  printf 'not a model\n-rf\tFlag\n'
+  printf 'pro-3.8-low\tPro 3.8 (Low)\n'
+  exit 0
+fi
 
 say() { printf '%s\n' "$1"; }
 update() { say '{"jsonrpc":"2.0","method":"session/update","params":{"sessionId":"s1","update":'"$1"'}}'; }

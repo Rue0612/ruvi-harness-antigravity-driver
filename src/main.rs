@@ -13,6 +13,7 @@ mod events;
 mod home;
 mod hook;
 mod inbox;
+mod models;
 mod options;
 mod protocol;
 mod rpc;

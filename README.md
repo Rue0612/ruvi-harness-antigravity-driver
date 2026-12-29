@@ -14,6 +14,10 @@ Runs **Google Antigravity** as an agent in [ruvi-harness](https://github.com/Rue
 
 The agents have a login of their own, apart from yours. The harness runs `sign-in start`, which runs `agy login`: you sign in on Google's page in your browser, and `agy` gets the answer by itself. Agents see that login read-only. If the answer can't get back to your computer, `sign-in start-code` takes the code the page shows instead. If your account offers more than one plan, the sign-in fails instead of picking one for you.
 
+## Models
+
+The harness lists the models of the signed-in account, as `agy models` gives them. Each name carries the exact version, such as `gemini-3.8-flash-high`. The list appears once an Antigravity agent has started: before that there is no login to ask with.
+
 ## Why this driver?
 
 - **The real Antigravity CLI.** It runs `agy`, unmodified, through the protocol it offers to editors (`agy acp`). No npm, no Node.

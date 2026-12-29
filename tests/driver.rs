@@ -34,6 +34,35 @@ fn initialize_checks_the_version() {
     }
 }
 
+/// Only an account lists models, so without one there are none to tell.
+#[test]
+fn a_lent_login_lists_the_models_of_its_account() {
+    let initialize = |daemon: &mut Daemon| {
+        let id = daemon.request("driver/initialize", &json!({ "protocolVersion": 1 }));
+        daemon.until_response(&id).1["result"]["models"].clone()
+    };
+    let mut daemon = Daemon::start("no-models");
+    assert_eq!(initialize(&mut daemon), json!([]));
+    assert!(!daemon.agy_log().contains("start models"));
+    assert!(daemon.close().success());
+
+    let dir = agent_dir("models");
+    let lent = dir.join("home/.gemini/agy-login");
+    fs::create_dir_all(&lent).unwrap();
+    fs::write(lent.join("antigravity-oauth-token-unified"), "a login").unwrap();
+    let mut daemon = Daemon::start_in(dir, &[]);
+    assert_eq!(
+        initialize(&mut daemon),
+        json!([
+            { "id": "flash-3.8-high", "label": "Flash 3.8 (High)" },
+            { "id": "pro-3.8-low", "label": "Pro 3.8 (Low)" },
+        ])
+    );
+    // The session still opens after it.
+    daemon.open();
+    assert!(daemon.close().success());
+}
+
 /// A turn streams text, usage and completion. The next one goes on with the
 /// session in a new process.
 #[test]

@@ -13,10 +13,13 @@ mod events;
 mod home;
 mod hook;
 mod inbox;
+mod models;
 mod options;
 mod protocol;
 mod rpc;
 mod server;
+mod sign_in;
+mod sign_in_run;
 mod tools;
 mod turn;
 mod watch;
@@ -35,6 +38,12 @@ const EXIT_USAGE: u8 = 2;
 fn main() -> ExitCode {
     match options::parse(std::env::args_os().skip(1)) {
         Ok(Command::Run(options)) => serve(options),
+        Ok(Command::SignIn(options, step)) => {
+            if let Err(err) = sign_in::run(&options, step, io::stdin().lock(), &mut io::stdout()) {
+                eprintln!("{NAME}: {err}");
+                return ExitCode::FAILURE;
+            }
+        }
         Ok(Command::Hook) => hook::run(io::stdin(), io::stdout()),
         Ok(Command::PrintSettings) => println!("{:#}", home::settings()),
         Ok(Command::PrintHooks) => match std::env::current_exe() {

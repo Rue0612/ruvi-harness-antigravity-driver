@@ -10,6 +10,7 @@ use serde_json::{Value, json};
 
 use crate::agent::{self, Agent, Ctx, OpenError, Opening};
 use crate::inbox::Input;
+use crate::models;
 use crate::options::Options;
 use crate::rpc::{self, DecodeError, Incoming, Line, Outbox, codes};
 use crate::tools::McpServer;
@@ -215,10 +216,14 @@ impl<W: Write> Driver<W> {
         let version =
             agent::check_version(&self.options).map_err(|err| (codes::AGENT_ERROR, err))?;
         eprintln!("{NAME}: using Antigravity CLI {version}");
+        // A list that can't be had doesn't keep the agent from working.
+        let models = models::list(&self.options).unwrap_or_else(|err| {
+            eprintln!("{NAME}: {err}");
+            Vec::new()
+        });
         Ok(json!({
             "protocolVersion": ours,
-            // Antigravity lists its models only in a session.
-            "models": [],
+            "models": models,
             "supportsFork": false,
             "supportsRollback": false,
             "supportsQuotaSignals": true,

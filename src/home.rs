@@ -13,7 +13,7 @@ use crate::hook;
 use crate::tools::HARNESS_SERVER;
 
 /// Antigravity's own folder, from the home. The agent may write it.
-const DATA_DIR: &str = ".gemini/antigravity-cli";
+pub const DATA_DIR: &str = ".gemini/antigravity-cli";
 /// What stays in [`DATA_DIR`] from one run to the next: the conversations,
 /// what goes with them, and the locked settings. Antigravity also reads skills
 /// and the like from there, so anything else goes.

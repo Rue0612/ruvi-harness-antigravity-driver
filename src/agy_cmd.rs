@@ -13,6 +13,9 @@ const ACP_ARGS: &[&str] = &["acp", "--disable-telemetry"];
 const ENV: &[(&str, &str)] = &[
     // The version the driver checked is the one that keeps running.
     ("AGY_CLI_DISABLE_AUTO_UPDATE", "true"),
+    // The login is a file the harness lends, never a keyring's entry.
+    ("AGY_ACP_FORCE_FILE_STORAGE", "1"),
+    ("AGY_CLI_FORCE_FILE_TOKEN_STORAGE", "1"),
 ];
 /// Oldest Antigravity CLI the driver starts: the one its rules were read from.
 pub const MIN_VERSION: [u64; 3] = [1, 6, 4];
@@ -36,6 +39,20 @@ pub fn version(options: &Options, cwd: &Path) -> Command {
     let mut cmd = base(options, cwd);
     cmd.arg("--version").stdin(Stdio::null());
     cmd
+}
+
+/// Builds the `agy models` command.
+#[must_use]
+pub fn models(options: &Options, cwd: &Path) -> Command {
+    let mut cmd = base(options, cwd);
+    cmd.arg("models").stdin(Stdio::null());
+    cmd
+}
+
+/// Builds the command `agy login` and its flags go on, run in `cwd`.
+#[must_use]
+pub fn login(options: &Options, cwd: &Path) -> Command {
+    base(options, cwd)
 }
 
 fn base(options: &Options, cwd: &Path) -> Command {

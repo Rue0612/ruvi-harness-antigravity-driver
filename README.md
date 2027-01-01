@@ -6,13 +6,22 @@
 
 Runs **Google Antigravity** as an agent in [ruvi-harness](https://github.com/Rue0612/ruvi-harness): the real `agy`, in a sandbox, with every tool of its own refused.
 
-> **Not affiliated with Google.** This is an independent project, not made, endorsed or supported by Google. It only starts the `agy` you installed yourself.
+> **Not affiliated with Google.** This is an independent project, not made, endorsed or supported by Google. It runs Google's own `agy`, downloaded from Google.
 
-> **Not usable yet:** it has only been tested with a fake `agy`, and its login isn't set up in the agent's home yet.
+> **Not usable yet:** it has only been tested with a fake `agy`, and nobody has signed in with a real account through it yet.
+
+## Signing in
+
+The agents have a login of their own, apart from yours. The harness runs `sign-in start`, which runs `agy login`: you sign in on Google's page in your browser, and `agy` gets the answer by itself. Agents see that login read-only. If the answer can't get back to your computer, `sign-in start-code` takes the code the page shows instead. If your account offers more than one plan, the sign-in fails instead of picking one for you.
+
+## Models
+
+The harness lists the models of the signed-in account, as `agy models` gives them. Each name carries the exact version, such as `gemini-3.8-flash-high`. The list appears once an Antigravity agent has started: before that there is no login to ask with.
 
 ## Why this driver?
 
-- **The real Antigravity CLI.** It runs your own `agy`, unmodified, through the protocol it offers to editors (`agy acp`). No npm, no Node.
+- **The real Antigravity CLI.** It runs `agy`, unmodified, through the protocol it offers to editors (`agy acp`). No npm, no Node.
+- **Nothing to install.** `ruvi --sync` downloads the `agy` version this driver was made for and checks its SHA-256. This needs a Ruvi with its decision 0084. To use your own `agy`, 1.6.4 or later, set `download = false` in the agent's table.
 - **Your login stays Antigravity's.** The driver never reads, stores or passes on your login.
 - **Only the harness's tools.** Antigravity's own commands, file tools, browser and subagents are refused. It reads, edits and runs through the harness, which asks you and runs commands with no network.
 - **Locked settings.** ruvi-harness writes the settings in each agent's own home, always the same and read-only. Your own Antigravity settings aren't read or changed. Antigravity writes beside them, so before each run the driver removes all but the conversations. This needs a ruvi-harness with its decision 0093.

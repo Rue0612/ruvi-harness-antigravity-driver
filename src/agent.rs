@@ -15,7 +15,7 @@ use crate::inbox::{self, Input};
 use crate::options::Options;
 use crate::rpc::{self, Incoming, Line, Outbox, codes};
 use crate::tools::{self, McpServer};
-use crate::{agy_cmd, home, hook};
+use crate::{agy_cmd, home, hook, sign_in};
 
 /// Longest wait for a session. The daemon allows 30 s for each call.
 const OPEN_TIMEOUT: Duration = Duration::from_secs(25);
@@ -290,17 +290,22 @@ fn failed<T>(message: &str) -> Result<T, OpenError> {
     Err(OpenError::Failed(message.to_owned()))
 }
 
-fn could_not_start(options: &Options, err: &std::io::Error) -> String {
+/// Why `agy` didn't start.
+pub fn could_not_start(options: &Options, err: &std::io::Error) -> String {
     let agy = options.agy.to_string_lossy();
     format!("could not start Antigravity `{agy}`: {err}")
 }
 
 /// Checks the home and gives the empty directory to work in.
-fn prepare() -> Result<std::path::PathBuf, String> {
+///
+/// # Errors
+/// The home isn't the one the harness made, or can't be prepared.
+pub fn prepare() -> Result<std::path::PathBuf, String> {
     let home = std::env::var_os("HOME").ok_or("HOME is not set")?;
     let driver = std::env::current_exe().map_err(|err| format!("own path: {err}"))?;
     home::check(Path::new(&home), &driver)?;
     home::clear(Path::new(&home))?;
+    sign_in::lend(Path::new(&home))?;
     hook::clear_mark().map_err(|err| format!("hook mark: {err}"))?;
     agy_cmd::empty_dir(&std::env::temp_dir())
 }

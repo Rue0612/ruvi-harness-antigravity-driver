@@ -32,7 +32,7 @@ pub const MODEL_OPTION: &str = "model";
 const GUIDANCE: &str = "You work through ruvi-harness. Your built-in tools are blocked, \
 and so are subagents and workflows. Read, search, edit and run commands only with the tools \
 of the ruvi-harness MCP server. Paths are relative to the root of the project, which is not \
-your current directory. Start with the project's AGENTS.md, if it has one.";
+your current directory.";
 
 /// Longest tool-call summary sent to the daemon, in characters.
 const MAX_SUMMARY_CHARS: usize = 120;
@@ -208,10 +208,12 @@ pub fn read_call(call: &Value) -> CallUpdate {
 pub fn usage(answer: &Value) -> Option<AgentEvent> {
     let usage = &answer["usage"];
     let tokens = |key: &str| usage[key].as_u64();
+    let cached_input_tokens = tokens("cachedReadTokens");
     Some(AgentEvent::Usage {
         input_tokens: tokens("inputTokens")?
-            + tokens("cachedReadTokens").unwrap_or(0)
+            + cached_input_tokens.unwrap_or(0)
             + tokens("cachedWriteTokens").unwrap_or(0),
+        cached_input_tokens,
         output_tokens: tokens("outputTokens")? + tokens("thoughtTokens").unwrap_or(0),
     })
 }

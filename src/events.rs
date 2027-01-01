@@ -40,8 +40,12 @@ pub enum AgentEvent {
     /// Token accounting for the turn. Antigravity reports no cost, and the
     /// daemon reads a missing figure as unknown, not as zero.
     Usage {
-        /// Input tokens consumed.
+        /// Input tokens consumed, with those read again from a cache.
         input_tokens: u64,
+        /// How many of the input tokens were read again from the cache. The
+        /// harness counts them in no token limit (its decision `0094`).
+        #[serde(skip_serializing_if = "Option::is_none")]
+        cached_input_tokens: Option<u64>,
         /// Output tokens generated.
         output_tokens: u64,
     },
